@@ -27,3 +27,6 @@ This release is a local editor, not an AI service. It does not send prompts to a
 
 ## License
 Original app code is MIT licensed. The generated reference image is included as a design reference. Upstream ClaudeAnimationBase code and artwork are not included.
+
+## Publish as a live website
+The repository includes a GitHub Actions Pages workflow. To enable a public website, open **Settings → Pages** and set the build source to **GitHub Actions**. Then open **Actions**, select **Deploy Prakash Animation Studio to GitHub Pages**, and rerun the workflow. GitHub will display the published website URL in the successful deployment run.
