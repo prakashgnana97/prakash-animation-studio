@@ -17,7 +17,7 @@ The presets change eye shape, eyebrows, mouth, and optional accent marks. Modify
 - Walk cycle: alternating arm swing and bounce.
 
 ## Storyboard scenes
-Create separate named scenes with **Add scene**, duplicate a selected scene, rename it, or delete it. Each scene stores its own expression, movement, caption, background, size, stage format and duration. Select a scene card to edit it. PNG and WebM exports currently apply to the selected scene only; the storyboard does not yet render the whole scene sequence as one combined video.
+Create separate named scenes with **Add scene**, duplicate a selected scene, rename it, or delete it. Each scene stores its own expression, movement, caption, background, size, stage format and duration. Select a scene card to edit it. PNG export captures the selected scene. The studio can also record the selected scene or the complete storyboard as one WebM video. Save and restore projects with the JSON project buttons.
 
 ## Suggested workflow
 1. Pick an expression.
@@ -25,7 +25,8 @@ Create separate named scenes with **Add scene**, duplicate a selected scene, ren
 3. Adjust character scale and stage aspect ratio.
 4. Set a background and optional caption.
 5. Preview the result.
-6. Download a PNG still or record a short WebM clip.
+6. Download a PNG still, record the selected scene as WebM, or record the complete storyboard as one WebM clip.
+7. Save a project JSON backup and reopen it later from the studio.
 
 ## Extending the renderer
 The app is dependency-free. The expression list, renderer, motion selector, and animation loop are in `index.html`. Future extensions could add keyframe editing, layered scenes, character rigging, and an AI prompt-to-scene service.
