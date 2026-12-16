@@ -78,6 +78,11 @@ const server = http.createServer(async (req, res) => {
     await page.locator('#sceneTabs button', { hasText: 'Closing' }).click();
     assert.equal(await page.locator('#caption').inputValue(), 'The end');
     assert.equal(await page.locator('#emotions button.active').textContent(), 'Sad');
+    await page.locator('#duplicateScene').click();
+    assert.equal(await page.locator('#sceneTabs button').count(), 3, 'duplicate should create a third scene');
+    assert.equal(await page.locator('#sceneName').inputValue(), 'Closing copy');
+    await page.locator('#deleteScene').click();
+    assert.equal(await page.locator('#sceneTabs button').count(), 2, 'deleting the selected duplicate should leave two scenes');
 
     const projectDownloadPromise = page.waitForEvent('download');
     await page.locator('#saveProject').click();
