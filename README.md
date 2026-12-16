@@ -1,6 +1,6 @@
 # Prakash Animation Studio
 
-A standalone browser-based 2D cartoon animation studio featuring an original vector-drawn character inspired by the supplied Prakash character reference sheet. Workflow inspiration: [ClaudeAnimationBase](https://github.com/JohnHeibel/ClaudeAnimationBase). No upstream character artwork or code is included.
+A standalone browser-based 2D cartoon animation studio featuring an original vector-drawn character and an editable SVG portrait reference. Workflow inspiration: [ClaudeAnimationBase](https://github.com/JohnHeibel/ClaudeAnimationBase). No upstream character artwork or code is included.
 
 ## Run locally
 No build step or dependencies are required. Clone this repository, then open `index.html` in a modern browser. For best compatibility, run `python3 -m http.server 8000` and visit http://localhost:8000.
@@ -12,7 +12,7 @@ No build step or dependencies are required. Clone this repository, then open `in
 - Landscape, portrait and square stage aspect ratios.
 - PNG still export and six-second WebM recording with browser MediaRecorder.
 - Shortcuts: Space toggles play/pause; P downloads a PNG.
-- Character reference sheet under `assets/`.
+- Editable character portrait reference under `assets/`.
 
 ## Export notes
 PNG export captures the current canvas. WebM recording uses browser canvas capture and MediaRecorder; support and alpha handling vary. Use chroma green if your editor does not preserve transparent WebM. This release does not encode MP4 directly.
@@ -22,7 +22,7 @@ This release is a local editor, not an AI service. It does not send prompts to a
 
 ## Files
 - `index.html`: app UI and renderer.
-- `assets/prakash-emotion-reference-sheet.png`: character reference image.
+- `assets/prakash-character.svg`: editable character portrait reference.
 - `ANIMATION_GUIDE.md`: customization guide.
 
 ## License
