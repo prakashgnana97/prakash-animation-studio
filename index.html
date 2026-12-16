@@ -26,7 +26,7 @@ label{display:block;font-size:12px;color:#6d5b4f;margin:9px 0 4px}select,input[t
 <main>
 <section class="stage">
 <div class="wrap"><canvas id="stage" width="1280" height="720" aria-label="Animation preview"></canvas></div>
-<div class="toolbar"><button class="primary" id="play">▶ Play</button><button id="pause">Ⅱ Pause</button><button id="png">Download PNG</button><button id="record">● Record 6s WebM</button></div>
+<div class="toolbar"><button class="primary" id="play">▶ Play</button><button id="pause">Ⅱ Pause</button><button id="png">Download PNG</button><button id="record">● Record 6s WebM</button><button id="recordStoryboard">Record full storyboard</button><button id="saveProject">Save project JSON</button><button id="loadProjectBtn">Open project JSON</button><input id="loadProject" type="file" accept="application/json,.json" hidden></div>
 <div class="stats"><span class="hint">Space: play/pause · P: export PNG</span><span class="hint" id="resolution">1280 × 720</span></div>
 <p class="hint">WebM recording uses your browser's MediaRecorder. Support and transparent video behavior vary by browser and editor.</p>
 <div class="status" id="status" aria-live="polite">Ready.</div>
@@ -57,7 +57,7 @@ const canvas=document.getElementById('stage'),ctx=canvas.getContext('2d'),$=id=>
 const emotionNames=['Neutral','Happy','Excited','Laugh','Love','Shy','Proud','Smug','Relieved','Sad','Cry','Angry','Furious','Scared','Surprised','Confused','Thinking','Idea','Determined','Sleepy','Bored','Nervous','Suspicious','Disgusted','Dizzy','Cool','Starstruck','KO','Playful','Mischief','Hopeful'];
 const face={
 Neutral:['normal','flat','smile'],Happy:['normal','up','grin'],Excited:['wide','up','open'],Laugh:['closed','up','laugh'],Love:['heart','up','grin'],Shy:['closed','soft','small'],Proud:['closed','up','smirk'],Smug:['half','flat','smirk'],Relieved:['closed','soft','smile'],Sad:['sad','sad','frown'],Cry:['sad','sad','cry'],Angry:['narrow','angry','frown'],Furious:['narrow','angry','open'],Scared:['wide','raised','open'],Surprised:['wide','raised','open'],Confused:['uneven','raised','hmm'],Thinking:['half','flat','hmm'],Idea:['wide','up','open'],Determined:['narrow','angry','flat'],Sleepy:['closed','soft','small'],Bored:['half','flat','flat'],Nervous:['wide','raised','small'],Suspicious:['half','angry','flat'],Disgusted:['squint','angry','frown'],Dizzy:['spiral','raised','open'],Cool:['shade','flat','smirk'],Starstruck:['star','up','open'],KO:['x','flat','flat'],Playful:['wink','up','tongue'],Mischief:['half','angry','smirk'],Hopeful:['wide','up','smile']};
-let emotion='Neutral',playing=true,recorder=null,recording=false,frames=[],started=performance.now();
+let emotion='Neutral',playing=true,recorder=null,recording=false,frames=[],started=performance.now(),recordTimer=null,recordingStream=null;
 const buttons=$('emotions');
 let scenes=[{name:'Scene 1',emotion:'Neutral',caption:'',background:'transparent',size:100,speed:1,format:'landscape',motion:'idle',duration:3}],sceneIndex=0;
 function storeScene(){const s=scenes[sceneIndex];s.name=$('sceneName').value.trim()||('Scene '+(sceneIndex+1));s.emotion=emotion;s.caption=$('caption').value;s.background=$('background').value;s.size=+$('size').value;s.speed=+$('speed').value;s.format=$('format').value;s.motion=$('motion').value;s.duration=+$('sceneDuration').value}
@@ -130,14 +130,79 @@ $('speed').oninput=()=>{$('speedOut').textContent=(+$('speed').value).toFixed(1)
 ['background','motion','caption'].forEach(id=>$(id).addEventListener('input',()=>{storeScene();render(performance.now())}));
 $('format').onchange=()=>{canvasSize($('format').value);storeScene();render(performance.now())};
 $('png').onclick=()=>{render(performance.now());const a=document.createElement('a');a.download='prakash-'+emotion.toLowerCase()+'.png';a.href=canvas.toDataURL('image/png');a.click();$('status').textContent='PNG exported.'};
+function supportedRecorder(){
+ if(!canvas.captureStream||!window.MediaRecorder){$('status').textContent='WebM recording is not supported by this browser.';return null}
+ const mime=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(x=>MediaRecorder.isTypeSupported(x));
+ if(!mime){$('status').textContent='This browser does not offer a supported WebM encoder.';return null}
+ return {mime,stream:canvas.captureStream(30)};
+}
+function finishRecording(filename){
+ if(recordTimer){clearTimeout(recordTimer);recordTimer=null}
+ if(recordingStream){recordingStream.getTracks().forEach(track=>track.stop());recordingStream=null}
+ const mime=recorder?.mimeType||'video/webm';
+ const blob=new Blob(frames,{type:mime});
+ if(blob.size){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);$('status').textContent='Video export completed.'}
+ else $('status').textContent='Recording ended without video data. Please try again.';
+ recording=false;$('record').textContent='● Record 6s WebM';$('recordStoryboard').textContent='Record full storyboard';
+}
 $('record').onclick=()=>{
- if(recording){recorder.stop();return}
- if(!canvas.captureStream||!window.MediaRecorder){$('status').textContent='WebM recording is not supported by this browser.';return}
- const stream=canvas.captureStream(30),mime=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(x=>MediaRecorder.isTypeSupported(x));
- if(!mime){$('status').textContent='No supported WebM format found.';return}
- frames=[];recorder=new MediaRecorder(stream,{mimeType:mime});recorder.ondataavailable=e=>{if(e.data.size)frames.push(e.data)};
- recorder.onstop=()=>{const blob=new Blob(frames,{type:mime}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='prakash-animation.webm';a.click();URL.revokeObjectURL(url);recording=false;$('record').textContent='● Record 6s WebM';$('status').textContent='WebM exported.'};
- recorder.start();recording=true;$('record').textContent='■ Stop recording';$('status').textContent='Recording…';playing=true;started=performance.now();setTimeout(()=>{if(recording)recorder.stop()},6000)
+ if(recording){if(recorder&&recorder.state!=='inactive')recorder.stop();return}
+ const setup=supportedRecorder();if(!setup)return;
+ try{
+  recordingStream=setup.stream;frames=[];recorder=new MediaRecorder(recordingStream,{mimeType:setup.mime});
+  recorder.ondataavailable=e=>{if(e.data&&e.data.size)frames.push(e.data)};
+  recorder.onerror=()=>{$('status').textContent='The browser encountered a recording error.'};
+  recorder.onstop=()=>finishRecording('prakash-'+emotion.toLowerCase()+'.webm');
+  recorder.start(250);recording=true;$('record').textContent='■ Stop recording';$('status').textContent='Recording current scene for up to 6 seconds…';
+  playing=true;started=performance.now();recordTimer=setTimeout(()=>{if(recording&&recorder.state!=='inactive')recorder.stop()},6000);
+ }catch(error){if(recordingStream){recordingStream.getTracks().forEach(t=>t.stop());recordingStream=null}recording=false;$('status').textContent='Could not start recording: '+error.message}
+};
+$('recordStoryboard').onclick=async()=>{
+ if(recording){if(recorder&&recorder.state!=='inactive')recorder.stop();return}
+ storeScene();
+ const setup=supportedRecorder();if(!setup)return;
+ const returnIndex=sceneIndex,wasPlaying=playing;
+ try{
+  recordingStream=setup.stream;frames=[];recorder=new MediaRecorder(recordingStream,{mimeType:setup.mime});
+  recorder.ondataavailable=e=>{if(e.data&&e.data.size)frames.push(e.data)};
+  recorder.onerror=()=>{$('status').textContent='The browser encountered a recording error.'};
+  recorder.onstop=()=>finishRecording('prakash-storyboard.webm');
+  recorder.start(250);recording=true;$('recordStoryboard').textContent='■ Stop storyboard recording';$('status').textContent='Recording storyboard…';
+  for(let i=0;i<scenes.length&&recording;i++){
+   loadScene(i,true);playing=true;started=performance.now();
+   const deadline=performance.now()+scenes[i].duration*1000;
+   while(recording&&performance.now()<deadline)await new Promise(resolve=>setTimeout(resolve,50));
+  }
+  loadScene(returnIndex,true);playing=wasPlaying;
+  if(recording&&recorder.state!=='inactive')recorder.stop();
+ }catch(error){
+  recording=false;if(recorder&&recorder.state!=='inactive')recorder.stop();
+  if(recordingStream){recordingStream.getTracks().forEach(t=>t.stop());recordingStream=null}
+  loadScene(returnIndex,true);playing=wasPlaying;$('status').textContent='Could not record storyboard: '+error.message;
+ }
+};
+$('saveProject').onclick=()=>{
+ storeScene();
+ const data={format:'prakash-animation-project',version:1,scenes};
+ const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+ const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='prakash-animation-project.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ $('status').textContent='Project JSON saved.';
+};
+$('loadProjectBtn').onclick=()=>$('loadProject').click();
+$('loadProject').onchange=async(event)=>{
+ const file=event.target.files?.[0];if(!file)return;
+ try{
+  if(file.size>2_000_000)throw new Error('Project file is larger than 2 MB.');
+  const data=JSON.parse(await file.text());
+  if(data.format!=='prakash-animation-project'||data.version!==1||!Array.isArray(data.scenes)||data.scenes.length<1||data.scenes.length>100)throw new Error('This is not a supported Prakash project file.');
+  const allowedEmotion=new Set(emotionNames),allowedBackground=new Set(['transparent','paper','white','dark','green']),allowedFormat=new Set(['landscape','portrait','square']),allowedMotion=new Set(['idle','bounce','shake','float','pop','walk']);
+  const clean=data.scenes.map((s,i)=>{
+   if(!s||typeof s!=='object'||!allowedEmotion.has(s.emotion)||!allowedBackground.has(s.background)||!allowedFormat.has(s.format)||!allowedMotion.has(s.motion))throw new Error('Scene '+(i+1)+' has unsupported settings.');
+   return {name:String(s.name||('Scene '+(i+1))).slice(0,36),emotion:s.emotion,caption:String(s.caption||'').slice(0,90),background:s.background,size:Math.max(65,Math.min(125,Number(s.size)||100)),speed:Math.max(.5,Math.min(2,Number(s.speed)||1)),format:s.format,motion:s.motion,duration:Math.max(1,Math.min(15,Number(s.duration)||3))};
+  });
+  scenes=clean;sceneIndex=0;loadScene(0,true);$('status').textContent='Project loaded successfully.';
+ }catch(error){$('status').textContent='Could not open project: '+error.message}
+ finally{event.target.value=''}
 };
 document.addEventListener('keydown',e=>{if(['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return;if(e.code==='Space'){e.preventDefault();playing?$('pause').click():$('play').click()}if(e.key.toLowerCase()==='p')$('png').click()});
 render(performance.now());
