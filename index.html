@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prakash Animation Studio</title>
+<style>
+:root{--ink:#261c18;--paper:#f4ead8;--panel:#fffaf2;--accent:#c86d48}
+*{box-sizing:border-box}body{margin:0;background:#eee7dc;color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+header{background:#241d1a;color:#fff;padding:18px 24px;display:flex;justify-content:space-between;gap:20px;align-items:center}
+header h1{margin:0;font-size:21px}header p{margin:3px 0 0;color:#d7c8b9;font-size:13px}
+main{max-width:1320px;margin:22px auto;padding:0 18px;display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:18px}
+.stage,.panel{background:var(--panel);border:1px solid #dfd2c1;border-radius:16px;padding:14px;box-shadow:0 8px 25px #3828190c}
+.wrap{background:repeating-conic-gradient(#f7f0e6 0% 25%,#eee5d8 0% 50%) 50%/24px 24px;border-radius:11px;overflow:hidden}
+canvas{display:block;width:100%;height:auto;max-height:76vh;object-fit:contain}
+.toolbar,.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+button,select,input{font:inherit}button{background:white;border:1px solid #cdbda8;border-radius:9px;padding:8px 11px;color:var(--ink);cursor:pointer}button.primary{background:var(--accent);border-color:var(--accent);color:#fff}button:hover{filter:brightness(.97)}
+.panel h2{font-size:16px;margin:2px 0 10px}.section{border-bottom:1px solid #eadfce;padding:0 0 14px;margin:0 0 14px}.section:last-child{border:0}
+.emotions{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-height:265px;overflow:auto}.emotion{font-size:12px;padding:7px 4px}.emotion.active{background:#f3d8c7;border-color:var(--accent)}
+label{display:block;font-size:12px;color:#6d5b4f;margin:9px 0 4px}select,input[type=text]{width:100%;background:white;border:1px solid #cdbda8;border-radius:8px;padding:8px}input[type=range]{width:100%}
+.hint,.status{font-size:12px;color:#75665a}.status{min-height:18px;margin-top:10px;color:#9b5134}.stats{display:flex;justify-content:space-between;gap:10px;margin-top:10px}
+@media(max-width:850px){main{grid-template-columns:1fr}header{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body>
+<header><div><h1>Prakash Animation Studio</h1><p>Your cartoon character · expressions, movement and export</p></div><span class="hint">Runs locally in your browser · no account required</span></header>
+<main>
+<section class="stage">
+<div class="wrap"><canvas id="stage" width="1280" height="720" aria-label="Animation preview"></canvas></div>
+<div class="toolbar"><button class="primary" id="play">▶ Play</button><button id="pause">Ⅱ Pause</button><button id="png">Download PNG</button><button id="record">● Record 6s WebM</button></div>
+<div class="stats"><span class="hint">Space: play/pause · P: export PNG</span><span class="hint" id="resolution">1280 × 720</span></div>
+<p class="hint">WebM recording uses your browser's MediaRecorder. Support and transparent video behavior vary by browser and editor.</p>
+<div class="status" id="status" aria-live="polite">Ready.</div>
+</section>
+<aside class="panel">
+<div class="section"><h2>Expressions (31)</h2><div class="emotions" id="emotions"></div></div>
+<div class="section"><h2>Character & scene</h2>
+<label>Caption</label><input id="caption" type="text" maxlength="90" placeholder="Type a caption…">
+<label>Background</label><select id="background"><option value="transparent">Transparent</option><option value="paper">Warm paper</option><option value="white">White</option><option value="dark">Dark charcoal</option><option value="green">Chroma green</option></select>
+<label>Character size <output id="sizeOut">100%</output></label><input id="size" type="range" min="65" max="125" value="100">
+<label>Animation speed <output id="speedOut">1.0×</output></label><input id="speed" type="range" min=".5" max="2" step=".1" value="1">
+<label>Canvas format</label><select id="format"><option value="landscape">16:9 · Landscape</option><option value="portrait">9:16 · Portrait</option><option value="square">1:1 · Square</option></select>
+</div>
+<div class="section"><h2>Movement</h2><label>Preset</label><select id="motion"><option value="idle">Idle / breathing</option><option value="bounce">Happy bounce</option><option value="shake">Angry shake</option><option value="float">Sleepy float</option><option value="pop">Surprise pop</option><option value="walk">Walk cycle</option></select>
+<p class="hint">Choose an expression, movement and stage format. Preview, then export a still or short video.</p></div>
+</aside>
+</main>
+<script>
+(() => {
+const canvas=document.getElementById('stage'),ctx=canvas.getContext('2d'),$=id=>document.getElementById(id);
+const emotionNames=['Neutral','Happy','Excited','Laugh','Love','Shy','Proud','Smug','Relieved','Sad','Cry','Angry','Furious','Scared','Surprised','Confused','Thinking','Idea','Determined','Sleepy','Bored','Nervous','Suspicious','Disgusted','Dizzy','Cool','Starstruck','KO','Playful','Mischief','Hopeful'];
+const face={
+Neutral:['normal','flat','smile'],Happy:['normal','up','grin'],Excited:['wide','up','open'],Laugh:['closed','up','laugh'],Love:['heart','up','grin'],Shy:['closed','soft','small'],Proud:['closed','up','smirk'],Smug:['half','flat','smirk'],Relieved:['closed','soft','smile'],Sad:['sad','sad','frown'],Cry:['sad','sad','cry'],Angry:['narrow','angry','frown'],Furious:['narrow','angry','open'],Scared:['wide','raised','open'],Surprised:['wide','raised','open'],Confused:['uneven','raised','hmm'],Thinking:['half','flat','hmm'],Idea:['wide','up','open'],Determined:['narrow','angry','flat'],Sleepy:['closed','soft','small'],Bored:['half','flat','flat'],Nervous:['wide','raised','small'],Suspicious:['half','angry','flat'],Disgusted:['squint','angry','frown'],Dizzy:['spiral','raised','open'],Cool:['shade','flat','smirk'],Starstruck:['star','up','open'],KO:['x','flat','flat'],Playful:['wink','up','tongue'],Mischief:['half','angry','smirk'],Hopeful:['wide','up','smile']};
+let emotion='Neutral',playing=true,recorder=null,recording=false,frames=[],started=performance.now();
+const buttons=$('emotions');
+emotionNames.forEach(name=>{const b=document.createElement('button');b.textContent=name;b.className='emotion'+(name===emotion?' active':'');b.onclick=()=>{emotion=name;document.querySelectorAll('.emotion').forEach(x=>x.classList.toggle('active',x.textContent===name));render(performance.now())};buttons.appendChild(b)});
+function line(x1,y1,x2,y2,color='#261914',width=7){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.stroke()}
+function render(now){
+ const w=canvas.width,h=canvas.height,bg=$('background').value,sc=+$('size').value/100,spd=+$('speed').value;
+ ctx.clearRect(0,0,w,h);
+ if(bg!=='transparent'){ctx.fillStyle={paper:'#f4ead8',white:'#fff',dark:'#24201f',green:'#00b140'}[bg];ctx.fillRect(0,0,w,h)}
+ const t=(now-started)/1000*spd,m=$('motion').value;
+ let bob=playing?Math.sin(t*2)*5:0,tilt=0,s=1,step=0;
+ if(playing){if(m==='bounce')bob=Math.abs(Math.sin(t*5))*35;if(m==='shake')tilt=Math.sin(t*24)*.08;if(m==='float')bob=Math.sin(t*1.5)*18;if(m==='pop')s=1+Math.max(0,Math.sin(t*3))*.07;if(m==='walk'){step=Math.sin(t*8)*18;bob=Math.abs(Math.sin(t*8))*9}}
+ const unit=Math.min(w/900,h/560);
+ ctx.save();ctx.translate(w/2,h*.53+bob);ctx.rotate(tilt);ctx.scale(sc*unit*s,sc*unit);
+ // Ground shadow and body
+ ctx.fillStyle='#00000018';ctx.beginPath();ctx.ellipse(0,250,150,20,0,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle='#241a16';ctx.lineWidth=12;ctx.lineCap='round';
+ ctx.beginPath();ctx.moveTo(-70,85);ctx.lineTo(-145+step,155);ctx.moveTo(70,85);ctx.lineTo(145-step,155);ctx.stroke();
+ ctx.fillStyle='#27201e';ctx.strokeStyle='#171311';ctx.lineWidth=8;ctx.beginPath();ctx.roundRect(-91,35,182,225,25);ctx.fill();ctx.stroke();
+ // Neck and face
+ ctx.fillStyle='#d77d4b';ctx.beginPath();ctx.roundRect(-36,15,72,70,20);ctx.fill();
+ ctx.fillStyle='#e98d54';ctx.strokeStyle='#251b18';ctx.lineWidth=8;ctx.beginPath();ctx.roundRect(-132,-155,264,235,34);ctx.fill();ctx.stroke();
+ // Wavy hair cap
+ ctx.fillStyle='#211916';ctx.beginPath();ctx.moveTo(-135,-80);ctx.bezierCurveTo(-157,-180,-78,-240,8,-224);ctx.bezierCurveTo(110,-244,153,-170,135,-74);ctx.lineTo(106,-118);ctx.bezierCurveTo(48,-153,-48,-140,-106,-95);ctx.closePath();ctx.fill();ctx.stroke();
+ for(let i=0;i<7;i++){ctx.beginPath();ctx.strokeStyle='#4b352b';ctx.lineWidth=5;ctx.arc(-82+i*27,-167-(i%2)*9,28,3.2,5.9);ctx.stroke()}
+ const [eyes,brows,mouth]=face[emotion];
+ // Eyebrows
+ if(brows==='angry'){line(-84,-80,-40,-62);line(40,-62,84,-80)}
+ else if(brows==='sad'){line(-84,-65,-43,-80);line(43,-80,84,-65)}
+ else if(brows==='raised'||brows==='up'){line(-83,-88,-42,-88);line(42,-88,83,-88)}
+ else{line(-82,-75,-43,-75);line(43,-75,82,-75)}
+ // Eyes
+ for(const x of [-54,54]){
+  if(['closed','half','wink','squint'].includes(eyes)){ctx.beginPath();ctx.moveTo(x-19,-35);ctx.quadraticCurveTo(x,-17,x+19,-35);ctx.strokeStyle='#211512';ctx.lineWidth=7;ctx.stroke()}
+  else if(eyes==='x'){line(x-13,-49,x+13,-21);line(x+13,-49,x-13,-21)}
+  else if(eyes==='heart'||eyes==='star'){ctx.font='42px sans-serif';ctx.textAlign='center';ctx.fillStyle=eyes==='heart'?'#d93e51':'#ffd34e';ctx.fillText(eyes==='heart'?'♥':'★',x,-17)}
+  else if(eyes==='shade'){ctx.fillStyle='#171311';ctx.fillRect(x-24,-48,48,29)}
+  else if(eyes==='spiral'){ctx.beginPath();ctx.arc(x,-35,14,0,Math.PI*2);ctx.strokeStyle='#211512';ctx.lineWidth=5;ctx.stroke();ctx.beginPath();ctx.arc(x,-35,7,0,Math.PI*2);ctx.stroke()}
+  else{ctx.fillStyle='#211512';ctx.beginPath();ctx.ellipse(x,-35,eyes==='wide'?17:12,eyes==='wide'?24:17,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x-4,-42,5,0,Math.PI*2);ctx.fill()}
+ }
+ if(['Love','Shy','Hopeful'].includes(emotion)){ctx.fillStyle='#e66d70';ctx.globalAlpha=.45;ctx.beginPath();ctx.ellipse(-95,8,22,10,0,0,Math.PI*2);ctx.ellipse(95,8,22,10,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1}
+ // Mouth
+ ctx.fillStyle='#5b1d1c';ctx.strokeStyle='#291a16';ctx.lineWidth=5;ctx.beginPath();
+ if(['grin','laugh','smile'].includes(mouth)){ctx.moveTo(-41,20);ctx.quadraticCurveTo(0,mouth==='grin'?85:64,41,20);ctx.quadraticCurveTo(0,42,-41,20);ctx.fill();if(mouth==='grin'||mouth==='laugh'){ctx.fillStyle='#fff';ctx.fillRect(-23,29,46,10)}}
+ else if(mouth==='frown'){ctx.moveTo(-38,55);ctx.quadraticCurveTo(0,5,38,55);ctx.stroke()}
+ else if(['open','cry'].includes(mouth)){ctx.ellipse(0,42,mouth==='cry'?22:18,27,0,0,Math.PI*2);ctx.fill()}
+ else if(mouth==='smirk'){ctx.moveTo(-35,37);ctx.quadraticCurveTo(5,58,40,25);ctx.stroke()}
+ else if(mouth==='tongue'){ctx.moveTo(-35,27);ctx.quadraticCurveTo(0,65,35,27);ctx.fill();ctx.fillStyle='#e65e70';ctx.beginPath();ctx.ellipse(8,51,16,14,0,0,Math.PI*2);ctx.fill()}
+ else if(mouth==='hmm'){ctx.moveTo(-22,42);ctx.lineTo(22,42);ctx.stroke()}
+ else{ctx.moveTo(-25,35);ctx.quadraticCurveTo(0,47,25,35);ctx.stroke()}
+ // Simple beard / jaw detail
+ ctx.beginPath();ctx.moveTo(-103,45);ctx.quadraticCurveTo(-82,112,0,118);ctx.quadraticCurveTo(82,112,103,45);ctx.strokeStyle='#33231e';ctx.lineWidth=8;ctx.stroke();
+ ctx.restore();
+ const caption=$('caption').value.trim();if(caption){ctx.fillStyle=bg==='dark'?'#fff':'#30231d';ctx.font='bold 42px system-ui';ctx.textAlign='center';ctx.fillText(caption,w/2,h-48,w-50)}
+}
+function loop(now){if(playing)render(now);requestAnimationFrame(loop)}requestAnimationFrame(loop);
+$('play').onclick=()=>{playing=true;started=performance.now();$('status').textContent='Playing.'};
+$('pause').onclick=()=>{playing=false;render(performance.now());$('status').textContent='Paused.'};
+$('size').oninput=()=>{$('sizeOut').textContent=$('size').value+'%';render(performance.now())};
+$('speed').oninput=()=>{$('speedOut').textContent=(+$('speed').value).toFixed(1)+'×';render(performance.now())};
+['background','motion','caption'].forEach(id=>$(id).addEventListener('input',()=>render(performance.now())));
+$('format').onchange=()=>{const val=$('format').value;if(val==='portrait'){canvas.width=720;canvas.height=1280}else if(val==='square'){canvas.width=900;canvas.height=900}else{canvas.width=1280;canvas.height=720}$('resolution').textContent=canvas.width+' × '+canvas.height;render(performance.now())};
+$('png').onclick=()=>{render(performance.now());const a=document.createElement('a');a.download='prakash-'+emotion.toLowerCase()+'.png';a.href=canvas.toDataURL('image/png');a.click();$('status').textContent='PNG exported.'};
+$('record').onclick=()=>{
+ if(recording){recorder.stop();return}
+ if(!canvas.captureStream||!window.MediaRecorder){$('status').textContent='WebM recording is not supported by this browser.';return}
+ const stream=canvas.captureStream(30),mime=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(x=>MediaRecorder.isTypeSupported(x));
+ if(!mime){$('status').textContent='No supported WebM format found.';return}
+ frames=[];recorder=new MediaRecorder(stream,{mimeType:mime});recorder.ondataavailable=e=>{if(e.data.size)frames.push(e.data)};
+ recorder.onstop=()=>{const blob=new Blob(frames,{type:mime}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='prakash-animation.webm';a.click();URL.revokeObjectURL(url);recording=false;$('record').textContent='● Record 6s WebM';$('status').textContent='WebM exported.'};
+ recorder.start();recording=true;$('record').textContent='■ Stop recording';$('status').textContent='Recording…';playing=true;started=performance.now();setTimeout(()=>{if(recording)recorder.stop()},6000)
+};
+document.addEventListener('keydown',e=>{if(['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return;if(e.code==='Space'){e.preventDefault();playing?$('pause').click():$('play').click()}if(e.key.toLowerCase()==='p')$('png').click()});
+render(performance.now());
+})();
+</script>
+</body>
+</html>
