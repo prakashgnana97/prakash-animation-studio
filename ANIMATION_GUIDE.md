@@ -14,6 +14,7 @@ The presets change eye shape, eyebrows, mouth, and optional accent marks. Modify
 - Angry shake: fast side-to-side rotation.
 - Sleepy float: slow vertical drift.
 - Surprise pop: pulsing scale.
+- Walk cycle: alternating arm swing and bounce.
 
 ## Suggested workflow
 1. Pick an expression.
