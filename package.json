@@ -4,6 +4,18 @@
   "private": false,
   "description": "A standalone browser-based cartoon emotion and animation studio for the Prakash character.",
   "license": "MIT",
-  "scripts": { "serve": "python3 -m http.server 8000" },
-  "keywords": ["2d-animation", "cartoon", "canvas", "character-animation", "prakash"]
+  "scripts": {
+    "serve": "python3 -m http.server 8000",
+    "test:browser": "node tests/browser-smoke.cjs"
+  },
+  "keywords": [
+    "2d-animation",
+    "cartoon",
+    "canvas",
+    "character-animation",
+    "prakash"
+  ],
+  "devDependencies": {
+    "playwright": "1.55.0"
+  }
 }
