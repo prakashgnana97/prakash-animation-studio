@@ -11,8 +11,8 @@ const mime = { '.html': 'text/html; charset=utf-8', '.svg': 'image/svg+xml', '.c
 const server = http.createServer(async (req, res) => {
   try {
     const pathname = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname);
-    const file = path.resolve(root, '.' + pathname);
-    if (!file.startsWith(root + path.sep) && file !== path.join(root, 'index.html')) {
+    const file = pathname === '/' ? path.join(root, 'index.html') : path.resolve(root, '.' + pathname);
+    if (!file.startsWith(root + path.sep)) {
       res.writeHead(403).end('Forbidden'); return;
     }
     const data = await fs.readFile(file === root + path.sep ? path.join(root, 'index.html') : file);
@@ -49,7 +49,7 @@ const server = http.createServer(async (req, res) => {
     });
     assert.ok(pixelCount > 1000, 'character should draw visible pixels on the canvas');
 
-    await page.locator('#emotions button', { hasText: 'Happy' }).click();
+    await page.locator('#emotions').getByRole('button', { name: 'Happy', exact: true }).click();
     assert.equal(await page.locator('#emotions button.active').textContent(), 'Happy');
     await page.locator('#caption').fill('Browser smoke test');
     await page.locator('#background').selectOption('green');
@@ -69,7 +69,7 @@ const server = http.createServer(async (req, res) => {
     assert.equal(await page.locator('#sceneTabs button').count(), 2, 'add scene should append a scene');
     await page.locator('#sceneName').fill('Closing');
     await page.locator('#caption').fill('The end');
-    await page.locator('#emotions button', { hasText: 'Sad' }).click();
+    await page.locator('#emotions').getByRole('button', { name: 'Sad', exact: true }).click();
     await page.locator('#sceneTabs button', { hasText: 'Opening' }).click();
     assert.equal(await page.locator('#sceneName').inputValue(), 'Opening');
     await page.locator('#sceneTabs button', { hasText: 'Closing' }).click();
