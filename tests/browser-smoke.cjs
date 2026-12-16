@@ -7,6 +7,7 @@ const path = require('node:path');
 const { chromium } = require('playwright');
 
 const root = path.resolve(__dirname, '..');
+const baseURL = process.env.BASE_URL;
 const mime = { '.html': 'text/html; charset=utf-8', '.svg': 'image/svg+xml', '.css': 'text/css', '.js': 'text/javascript' };
 const server = http.createServer(async (req, res) => {
   try {
@@ -27,17 +28,19 @@ const server = http.createServer(async (req, res) => {
   let browser;
   const errors = [];
   try {
-    await new Promise((resolve, reject) => {
-      server.once('error', reject);
-      server.listen(4173, '127.0.0.1', resolve);
-    });
+    if (!baseURL) {
+      await new Promise((resolve, reject) => {
+        server.once('error', reject);
+        server.listen(4173, '127.0.0.1', resolve);
+      });
+    }
     browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
     const page = await browser.newPage({ acceptDownloads: true });
     page.on('pageerror', error => errors.push('pageerror: ' + error.message));
     page.on('console', message => { if (message.type() === 'error') errors.push('console: ' + message.text()); });
     page.on('requestfailed', request => errors.push('requestfailed: ' + request.url() + ' ' + request.failure()?.errorText));
 
-    await page.goto('http://127.0.0.1:4173/', { waitUntil: 'load' });
+    await page.goto(baseURL || 'http://127.0.0.1:4173/', { waitUntil: 'load' });
     assert.match(await page.title(), /Prakash Animation Studio/);
     assert.equal(await page.locator('#emotions button').count(), 31, 'all 31 expression buttons should render');
     const pixelCount = await page.locator('#stage').evaluate(canvas => {
@@ -137,6 +140,6 @@ const server = http.createServer(async (req, res) => {
     process.exitCode = 1;
   } finally {
     if (browser) await browser.close();
-    await new Promise(resolve => server.close(resolve));
+    if (server.listening) await new Promise(resolve => server.close(resolve));
   }
 })();
