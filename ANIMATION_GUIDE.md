@@ -16,6 +16,9 @@ The presets change eye shape, eyebrows, mouth, and optional accent marks. Modify
 - Surprise pop: pulsing scale.
 - Walk cycle: alternating arm swing and bounce.
 
+## Storyboard scenes
+Create separate named scenes with **Add scene**, duplicate a selected scene, rename it, or delete it. Each scene stores its own expression, movement, caption, background, size, stage format and duration. Select a scene card to edit it. PNG and WebM exports currently apply to the selected scene only; the storyboard does not yet render the whole scene sequence as one combined video.
+
 ## Suggested workflow
 1. Pick an expression.
 2. Select a motion and playback speed.
