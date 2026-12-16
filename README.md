@@ -7,7 +7,9 @@ No build step or dependencies are required. Clone this repository, then open `in
 
 ## Features
 - 31 expression presets.
-- Live canvas preview and five motion presets: idle, bounce, shake, float, pop.
+- Live canvas preview and six motion presets: idle, bounce, shake, float, pop, walk.
+- Multi-scene storyboard: add, duplicate, rename, select and delete scenes, with each scene retaining its own settings and duration.
+- Export PNG or record a short WebM for the currently selected scene.
 - Character scale, playback speed, captions and background controls.
 - Landscape, portrait and square stage aspect ratios.
 - PNG still export and six-second WebM recording with browser MediaRecorder.
@@ -29,4 +31,4 @@ This release is a local editor, not an AI service. It does not send prompts to a
 Original app code is MIT licensed. The generated reference image is included as a design reference. Upstream ClaudeAnimationBase code and artwork are not included.
 
 ## Publish as a live website
-The repository includes a GitHub Actions Pages workflow. To enable a public website, open **Settings → Pages** and set the build source to **GitHub Actions**. Then open **Actions**, select **Deploy Prakash Animation Studio to GitHub Pages**, and rerun the workflow. GitHub will display the published website URL in the successful deployment run.
+The repository includes a manual GitHub Pages workflow. To enable a public website, open **Settings → Pages** and set the build source to **GitHub Actions**. Then open **Actions**, select **Deploy Prakash Animation Studio to GitHub Pages**, choose **Run workflow**, and start it. GitHub will display the published website URL in the successful deployment run.
