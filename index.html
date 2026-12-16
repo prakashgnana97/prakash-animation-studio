@@ -42,6 +42,13 @@ label{display:block;font-size:12px;color:#6d5b4f;margin:9px 0 4px}select,input[t
 </div>
 <div class="section"><h2>Movement</h2><label>Preset</label><select id="motion"><option value="idle">Idle / breathing</option><option value="bounce">Happy bounce</option><option value="shake">Angry shake</option><option value="float">Sleepy float</option><option value="pop">Surprise pop</option><option value="walk">Walk cycle</option></select>
 <p class="hint">Choose an expression, movement and stage format. Preview, then export a still or short video.</p></div>
+<div class="section"><h2>Storyboard</h2>
+<label>Scene name</label><input id="sceneName" type="text" maxlength="36" value="Scene 1">
+<label>Scene duration <output id="durationOut">3s</output></label><input id="sceneDuration" type="range" min="1" max="15" value="3">
+<div class="actions"><button id="addScene">+ Add scene</button><button id="duplicateScene">Duplicate</button><button id="deleteScene">Delete</button></div>
+<div class="emotions" id="sceneTabs" style="margin-top:10px;max-height:150px"></div>
+<p class="hint">Each scene saves its own character expression and settings. Select a scene card to switch and edit it. Export or record one selected scene at a time.</p>
+</div>
 </aside>
 </main>
 <script>
@@ -52,7 +59,18 @@ const face={
 Neutral:['normal','flat','smile'],Happy:['normal','up','grin'],Excited:['wide','up','open'],Laugh:['closed','up','laugh'],Love:['heart','up','grin'],Shy:['closed','soft','small'],Proud:['closed','up','smirk'],Smug:['half','flat','smirk'],Relieved:['closed','soft','smile'],Sad:['sad','sad','frown'],Cry:['sad','sad','cry'],Angry:['narrow','angry','frown'],Furious:['narrow','angry','open'],Scared:['wide','raised','open'],Surprised:['wide','raised','open'],Confused:['uneven','raised','hmm'],Thinking:['half','flat','hmm'],Idea:['wide','up','open'],Determined:['narrow','angry','flat'],Sleepy:['closed','soft','small'],Bored:['half','flat','flat'],Nervous:['wide','raised','small'],Suspicious:['half','angry','flat'],Disgusted:['squint','angry','frown'],Dizzy:['spiral','raised','open'],Cool:['shade','flat','smirk'],Starstruck:['star','up','open'],KO:['x','flat','flat'],Playful:['wink','up','tongue'],Mischief:['half','angry','smirk'],Hopeful:['wide','up','smile']};
 let emotion='Neutral',playing=true,recorder=null,recording=false,frames=[],started=performance.now();
 const buttons=$('emotions');
-emotionNames.forEach(name=>{const b=document.createElement('button');b.textContent=name;b.className='emotion'+(name===emotion?' active':'');b.onclick=()=>{emotion=name;document.querySelectorAll('.emotion').forEach(x=>x.classList.toggle('active',x.textContent===name));render(performance.now())};buttons.appendChild(b)});
+let scenes=[{name:'Scene 1',emotion:'Neutral',caption:'',background:'transparent',size:100,speed:1,format:'landscape',motion:'idle',duration:3}],sceneIndex=0;
+function storeScene(){const s=scenes[sceneIndex];s.name=$('sceneName').value.trim()||('Scene '+(sceneIndex+1));s.emotion=emotion;s.caption=$('caption').value;s.background=$('background').value;s.size=+$('size').value;s.speed=+$('speed').value;s.format=$('format').value;s.motion=$('motion').value;s.duration=+$('sceneDuration').value}
+function paintSceneTabs(){const host=$('sceneTabs');host.innerHTML='';scenes.forEach((s,i)=>{const b=document.createElement('button');b.className='emotion'+(i===sceneIndex?' active':'');b.textContent=s.name+' · '+s.duration+'s';b.title='Open '+s.name;b.onclick=()=>loadScene(i);host.appendChild(b)})}
+function loadScene(i){storeScene();sceneIndex=i;const s=scenes[i];emotion=s.emotion;$('sceneName').value=s.name;$('caption').value=s.caption;$('background').value=s.background;$('size').value=s.size;$('speed').value=s.speed;$('format').value=s.format;$('motion').value=s.motion;$('sceneDuration').value=s.duration;$('sizeOut').textContent=s.size+'%';$('speedOut').textContent=(+s.speed).toFixed(1)+'×';$('durationOut').textContent=s.duration+'s';canvasSize(s.format);document.querySelectorAll('#emotions .emotion').forEach(x=>x.classList.toggle('active',x.textContent===emotion));paintSceneTabs();started=performance.now();render(performance.now());$('status').textContent='Editing '+s.name+'.'}
+function canvasSize(format){if(format==='portrait'){canvas.width=720;canvas.height=1280}else if(format==='square'){canvas.width=900;canvas.height=900}else{canvas.width=1280;canvas.height=720}$('resolution').textContent=canvas.width+' × '+canvas.height}
+emotionNames.forEach(name=>{const b=document.createElement('button');b.textContent=name;b.className='emotion'+(name===emotion?' active':'');b.onclick=()=>{storeScene();emotion=name;document.querySelectorAll('#emotions .emotion').forEach(x=>x.classList.toggle('active',x.textContent===name));render(performance.now());storeScene();paintSceneTabs()};buttons.appendChild(b)});
+$('addScene').onclick=()=>{storeScene();const s={...scenes[sceneIndex],name:'Scene '+(scenes.length+1),caption:''};scenes.push(s);loadScene(scenes.length-1)};
+$('duplicateScene').onclick=()=>{storeScene();const s={...scenes[sceneIndex],name:scenes[sceneIndex].name+' copy'};scenes.splice(sceneIndex+1,0,s);loadScene(sceneIndex+1)};
+$('deleteScene').onclick=()=>{if(scenes.length===1){$('status').textContent='Keep at least one scene in the storyboard.';return}scenes.splice(sceneIndex,1);loadScene(Math.max(0,sceneIndex-1))};
+$('sceneName').oninput=()=>{storeScene();paintSceneTabs()};
+$('sceneDuration').oninput=()=>{$('durationOut').textContent=$('sceneDuration').value+'s';storeScene();paintSceneTabs()};
+paintSceneTabs();
 function line(x1,y1,x2,y2,color='#261914',width=7){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.stroke()}
 function render(now){
  const w=canvas.width,h=canvas.height,bg=$('background').value,sc=+$('size').value/100,spd=+$('speed').value;
@@ -107,10 +125,10 @@ function render(now){
 function loop(now){if(playing)render(now);requestAnimationFrame(loop)}requestAnimationFrame(loop);
 $('play').onclick=()=>{playing=true;started=performance.now();$('status').textContent='Playing.'};
 $('pause').onclick=()=>{playing=false;render(performance.now());$('status').textContent='Paused.'};
-$('size').oninput=()=>{$('sizeOut').textContent=$('size').value+'%';render(performance.now())};
-$('speed').oninput=()=>{$('speedOut').textContent=(+$('speed').value).toFixed(1)+'×';render(performance.now())};
-['background','motion','caption'].forEach(id=>$(id).addEventListener('input',()=>render(performance.now())));
-$('format').onchange=()=>{const val=$('format').value;if(val==='portrait'){canvas.width=720;canvas.height=1280}else if(val==='square'){canvas.width=900;canvas.height=900}else{canvas.width=1280;canvas.height=720}$('resolution').textContent=canvas.width+' × '+canvas.height;render(performance.now())};
+$('size').oninput=()=>{$('sizeOut').textContent=$('size').value+'%';storeScene();paintSceneTabs();render(performance.now())};
+$('speed').oninput=()=>{$('speedOut').textContent=(+$('speed').value).toFixed(1)+'×';storeScene();render(performance.now())};
+['background','motion','caption'].forEach(id=>$(id).addEventListener('input',()=>{storeScene();render(performance.now())}));
+$('format').onchange=()=>{canvasSize($('format').value);storeScene();render(performance.now())};
 $('png').onclick=()=>{render(performance.now());const a=document.createElement('a');a.download='prakash-'+emotion.toLowerCase()+'.png';a.href=canvas.toDataURL('image/png');a.click();$('status').textContent='PNG exported.'};
 $('record').onclick=()=>{
  if(recording){recorder.stop();return}
