@@ -16,6 +16,6 @@
     "prakash"
   ],
   "devDependencies": {
-    "playwright": "1.55.0"
+    "playwright": "1.66.0"
   }
 }
