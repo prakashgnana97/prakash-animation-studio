@@ -1,34 +1,63 @@
 # Prakash Animation Studio
 
-A standalone browser-based 2D cartoon animation studio featuring an original vector-drawn character and an editable SVG portrait reference. Workflow inspiration: [ClaudeAnimationBase](https://github.com/JohnHeibel/ClaudeAnimationBase). No upstream character artwork or code is included.
+A standalone browser-based cartoon studio for the Prakash character. The project is inspired by the workflow idea behind [ClaudeAnimationBase](https://github.com/JohnHeibel/ClaudeAnimationBase), but uses its own code and character design.
+
+## Live studio
+https://prakashgnana97.github.io/prakash-animation-studio/
 
 ## Run locally
-No build step or dependencies are required. Clone this repository, then open `index.html` in a modern browser. For best compatibility, run `python3 -m http.server 8000` and visit http://localhost:8000.
+No build step or runtime dependencies are required. Clone this repository and open `index.html` in a current browser. For best compatibility, run:
 
-## Features
-- 31 expression presets.
-- Live canvas preview and six motion presets: idle, bounce, shake, float, pop, walk.
-- Multi-scene storyboard: add, duplicate, rename, select and delete scenes, with each scene retaining its own settings and duration.
-- Export PNG or record a short WebM for the currently selected scene.
-- Character scale, playback speed, captions and background controls.
-- Landscape, portrait and square stage aspect ratios.
-- PNG still export and six-second WebM recording with browser MediaRecorder.
-- Shortcuts: Space toggles play/pause; P downloads a PNG.
-- Editable character portrait reference under `assets/`.
+```bash
+python3 -m http.server 8000
+```
 
-## Export notes
-PNG export captures the current canvas. WebM recording uses browser canvas capture and MediaRecorder; support and alpha handling vary. Use chroma green if your editor does not preserve transparent WebM. This release does not encode MP4 directly.
+Then visit http://localhost:8000.
 
-## AI workflow
-This release is a local editor, not an AI service. It does not send prompts to a remote model and requires no API key. Use expression, motion, caption and stage controls to compose an animation.
+## Studio features
+- 31 expression presets and six movement presets.
+- Canvas preview with editable caption, background, character scale and animation speed.
+- Landscape, portrait and square output formats.
+- Multi-scene storyboard: add, duplicate, rename, switch and delete scenes.
+- Per-scene duration and saved expression, motion, caption, background, scale, speed and aspect ratio.
+- Record the selected scene or the complete storyboard as WebM.
+- Export PNG stills and save/import storyboard projects as JSON.
+- Keyboard shortcuts: Space toggles play/pause; P downloads a PNG.
+- No API key or server-side service is required.
+
+## Browser compatibility
+PNG and JSON project export use standard browser APIs. Video export uses `HTMLCanvasElement.captureStream` and `MediaRecorder`. WebM recording requires a browser that supports those APIs and a WebM encoder. The app detects support and reports an error rather than pretending to export when unsupported. It does not encode MP4.
+
+## Automated browser tests
+The repository runs an end-to-end Chromium suite on pushes and pull requests. The suite checks:
+- Initial render and all 31 expression buttons.
+- Motion, size, background and aspect-ratio controls.
+- Scene creation, switching, duplication and deletion.
+- JSON save/import round trip.
+- PNG export, selected-scene WebM and full-storyboard WebM export.
+- Keyboard controls and mobile layout.
+- Browser page errors, console errors and failed requests.
+
+To run the suite locally, install the development dependency and Chromium:
+
+```bash
+npm install
+npx playwright install chromium
+npm run test:browser
+```
+
+The deployment workflow runs the same suite against the live GitHub Pages URL after publishing.
 
 ## Files
-- `index.html`: app UI and renderer.
-- `assets/prakash-character.svg`: editable character portrait reference.
-- `ANIMATION_GUIDE.md`: customization guide.
+- `index.html`: the studio app and canvas renderer.
+- `assets/prakash-character.svg`: editable vector character portrait reference.
+- `ANIMATION_GUIDE.md`: usage and customization guide.
+- `tests/browser-smoke.cjs`: automated browser test suite.
+- `.github/workflows/test.yml`: continuous browser tests.
+- `.github/workflows/deploy.yml`: Pages deployment and live-site verification.
 
+## Current scope
+This is a lightweight 2D animation studio, not a full nonlinear animation package. It currently supports preset-driven character animation and multi-scene WebM recording. It does not yet include a full arbitrary keyframe curve editor, skeletal rigging, multi-track compositing, direct MP4 encoding or a connected generative-AI service. The included character renderer is drawn procedurally; the SVG is a separate editable reference asset.
+ 
 ## License
-Original app code is MIT licensed. The generated reference image is included as a design reference. Upstream ClaudeAnimationBase code and artwork are not included.
-
-## Publish as a live website
-The repository includes a manual GitHub Pages workflow. To enable a public website, open **Settings → Pages** and set the build source to **GitHub Actions**. Then open **Actions**, select **Deploy Prakash Animation Studio to GitHub Pages**, choose **Run workflow**, and start it. GitHub will display the published website URL in the successful deployment run.
+Original application code is MIT licensed. The upstream ClaudeAnimationBase source code and Clawd artwork are not included.
